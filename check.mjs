@@ -136,8 +136,17 @@ async function checkPlan(page, plan) {
         const pid = t.getAttribute('aria-controls');
         const panel = pid ? document.getElementById(pid) : null;
         const text = panel ? panel.innerText.trim() : '';
-        if (/Aucune localisation disponible/i.test(text)) return 'unavailable';
+        // Dispo = une localisation commandable ("Disponible maintenant"). On teste
+        // ça EN PREMIER (prioritaire sur tout message d'indispo).
         if (/Disponible maintenant/i.test(text)) return 'available';
+        // Indispo = aucun datacenter Europe commandable. OVH a DEUX formulations
+        // selon l'état (image sélectionnée ou non) :
+        //  - "Aucune localisation disponible pour le moment"
+        //  - "Plus de choix de localisation / D'autres localisations sont
+        //     disponibles avec une autre image" (vu depuis les runners GitHub)
+        if (/Aucune localisation disponible|Plus de choix de localisation|D'autres localisations sont disponibles/i.test(text)) {
+          return 'unavailable';
+        }
       }
       await new Promise((r) => setTimeout(r, 500));
     }
