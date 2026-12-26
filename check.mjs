@@ -51,12 +51,32 @@ async function dismissCookies(page) {
   }
 }
 
+async function dismissGeoModal(page) {
+  // OVH affiche une modale de redirection géographique selon l'IP visiteuse
+  // ("Vous semblez être localisé en ..."). Depuis un runner GitHub (IP US) elle
+  // apparaît et recouvre le configurateur -> bloque le clic sur l'onglet région.
+  // On la ferme en restant sur le site actuel (fallback : "Fermer").
+  for (const label of ['Rester sur le site actuel', 'Fermer']) {
+    const b = page.locator('button, a').filter({ hasText: label }).first();
+    try {
+      await b.waitFor({ state: 'visible', timeout: label === 'Rester sur le site actuel' ? 6000 : 1500 });
+      await b.click({ timeout: 5000 });
+      await page.waitForTimeout(800);
+      return;
+    } catch {
+      /* ce bouton n'est pas là -> on essaie le suivant */
+    }
+  }
+}
+
 // Région surveillée : le texte EXACT de l'onglet (role="tab") du configurateur.
 const REGION_TAB = 'Europe';
 
 async function checkPlan(page, plan) {
   await page.goto(BASE + plan.code, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await dismissGeoModal(page);
   await dismissCookies(page);
+  await dismissGeoModal(page); // au cas où la modale géo s'affiche après la bannière cookies
 
   // Attendre que la tablist des régions soit HYDRATÉE et STABLE avant d'agir.
   // Sinon, React remonte le composant (l'id du panneau change, l'onglet actif
