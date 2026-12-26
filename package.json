@@ -1,0 +1,14 @@
+{
+  "name": "ovh-vps-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Surveille la disponibilite des VPS OVH (Europe) et envoie un email.",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16",
+    "playwright": "^1.49.1"
+  }
+}
