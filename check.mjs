@@ -183,8 +183,13 @@ async function sendMail(available) {
   const nowAvailable = [];
   for (const plan of PLANS) {
     let status = 'unknown';
-    try { status = await checkPlan(page, plan); }
-    catch (e) { console.log(`Erreur ${plan.name}:`, e.message); status = 'unknown'; }
+    // Jusqu'à 2 tentatives : le 1er plan sur une page "froide" renvoie parfois
+    // "unknown" (modale géo / hydratation lente). Une relance suffit en général.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { status = await checkPlan(page, plan); }
+      catch (e) { console.log(`Erreur ${plan.name}:`, e.message); status = 'unknown'; }
+      if (status !== 'unknown') break;
+    }
     console.log(`${plan.name} (${plan.code}) -> ${status}`);
 
     if (status === 'unknown') {
@@ -196,25 +201,6 @@ async function sendMail(available) {
   }
 
   await browser.close();
-
-  // [TEST TEMPORAIRE — retiré après validation de l'envoi Gmail]
-  try {
-    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_TO, MAIL_FROM } = process.env;
-    const p = Number(SMTP_PORT || 465);
-    const t = nodemailer.createTransport({ host: SMTP_HOST, port: p, secure: p === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } });
-    await t.verify();
-    console.log('SELFTEST: connexion/auth SMTP OK');
-    await t.sendMail({
-      from: MAIL_FROM || SMTP_USER,
-      to: MAIL_TO,
-      subject: 'Test — bot surveillance VPS OVH',
-      text: 'Email de test du bot de surveillance VPS OVH. Si tu reçois ce message, les alertes fonctionnent. (Ce test sera retiré ensuite.)',
-    });
-    console.log('SELFTEST: email de test envoye a', MAIL_TO);
-  } catch (e) {
-    console.log('SELFTEST: ECHEC ->', e.message);
-  }
-  // [FIN TEST TEMPORAIRE]
 
   if (nowAvailable.length) {
     try { await sendMail(nowAvailable); }
